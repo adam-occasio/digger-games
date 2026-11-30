@@ -1149,8 +1149,8 @@ function update(dt){
   G.shake=Math.max(0,G.shake-dt*22);
   updateCam(dt,false);
   for(const m of [HM,FM]){
-    const rpm=Math.min(1,Math.abs(m.spd)/150+(m.job?.5:0)+(m.stuck?.9:0));
-    Snd.engine(m.id,m===cur()?.15+rpm*.17:.04,rpm);
+    const rpm=Math.min(1,Math.abs(m.spd)/150+(m.job?.5:0));
+    Snd.engine(m.id,m.stuck?0:(m===cur()?.15+rpm*.17:.04),rpm);
   }
   G.birdT=(G.birdT||0)-dt; if(G.birdT<=0){Snd.birdCall(); G.birdT=rand(2.4,6.5);}
   let wd=1e9; for(const p of PONDS){const d=Math.hypot(cm.x-p.x,cm.y-p.y)-pondEdge(p,Math.atan2(cm.y-p.y,cm.x-p.x)); if(d<wd) wd=d;}
@@ -2555,7 +2555,7 @@ function findRescueSpot(m){
   const mk2=lvl=>{ const strict=lvl===0;
     const out=[];
     for(let i=0;i<24;i++){
-      const a=i/24*TAU+.1,dx=Math.cos(a),dy=Math.sin(a);
+      const a=m.ang+i/24*TAU,dx=Math.cos(a),dy=Math.sin(a);
       let ex=0; while(ex<420&&mudAt(m.x+dx*ex,m.y+dy*ex,0)) ex+=10;
       const dist=Math.max(400,ex+340),sx=m.x+dx*dist,sy=m.y+dy*dist;
       if(sx<130||sx>W-130||sy<130||sy>ROAD_Y0-100) continue;
@@ -2571,9 +2571,9 @@ function findRescueSpot(m){
       let te=1e9; if(dx>0) te=Math.min(te,(W-sx)/dx); if(dx<0) te=Math.min(te,-sx/dx); if(dy>0) te=Math.min(te,(ROAD_Y0+160-sy)/dy); if(dy<0) te=Math.min(te,-sy/dy);
       const fx=sx+dx*(te+420),fy=sy+dy*(te+420);
       if(lorryBlocks(fx,fy,sx,sy)) continue;
-      out.push({sx,sy,dx,dy,fx,fy,te,ex});
+      out.push({sx,sy,dx,dy,fx,fy,te,ex,ad:Math.min(i,24-i)});
     }
-    out.sort((p,q)=>p.te-q.te); return out;
+    out.sort((p,q)=>p.ad-q.ad||p.te-q.te); return out;
   };
   let c=mk2(0); if(!c.length) c=mk2(1); if(!c.length) c=mk2(2);
   if(c.length) return c[0];
@@ -2610,7 +2610,6 @@ function updateRescue(dt){
   }else if(S==='ready'||S==='hooking'||S==='hooked'){
     const want=Math.atan2(m.y-RV.y,m.x-RV.x);
     RV.ang+=wrap(want-RV.ang)*Math.min(1,dt*3);
-    if(S!=='ready') m.ang+=wrap(Math.atan2(RV.y-m.y,RV.x-m.x)-m.ang)*Math.min(1,dt*2.5);
     if(S==='hooking'){RESCUE.hookT+=dt/.9; if(RESCUE.hookT>=1){RESCUE.state='hooked'; Snd.clunk(); toast('🪢 Hooked on! HOLD the winch button!');}}
     if(S==='hooked'){
       const wp=winchPt(),dxm=wp.x-m.x,dym=wp.z-m.y,dist=Math.hypot(dxm,dym),held=G.winchHeld;
